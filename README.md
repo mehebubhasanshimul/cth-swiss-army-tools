@@ -3,7 +3,7 @@
 ONE APP. 100+ POWERFUL TOOLS. — powered by CYBER TEAM HELP.
 Developer: MEHEBUB HASAN SHIMUL - CYBER TEAM HELP
 
-Version: 1.3.0 (in-app update popup: newer version only, in-place update, no uninstall).
+Version: 1.8.0 (in-app update popup: newer version only, in-place update, no uninstall).
 Package stays `com.cyberteamhelp.swissarmy` so v1.1.0 updates in place.
 
 ## Live monitor graphics (v1.3.0)
@@ -155,3 +155,6 @@ Push to `main` builds the APK and publishes it to the GitHub Release for the ver
 
 ## v1.5.0
 - প্রতিটা টুলে বাংলা গাইড + সিগন্যালের মানে, রেজাল্ট স্ক্রিন (min/avg/max, কপি/শেয়ার), ব্যাক নেভিগেশন (Android backসহ), পছন্দ/সাম্প্রতিক টুল, অ্যানিমেশন/সিমুলেশন ইফেক্ট।
+
+
+v1.8.0: Settings developer banner (Mehebub Hasan Shimul / CYBER TEAM HELP) and larger bottom navigation text with hover/focus emphasis.
