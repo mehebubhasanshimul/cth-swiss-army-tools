@@ -15,19 +15,27 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 import androidx.core.app.ActivityCompat
+import android.bluetooth.BluetoothManager
+import android.telephony.TelephonyManager
+import android.nfc.NfcAdapter
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 object UpdateState{var stage="idle";var percent=0;var message="";fun json()=JSONObject().put("stage",stage).put("percent",percent).put("message",message).toString()}
 class MainActivity:Activity(),SensorEventListener{
  lateinit var web:WebView; val vals=mutableMapOf<Int,FloatArray>(); lateinit var sm:SensorManager
- override fun onCreate(b:Bundle?){super.onCreate(b);ActivityCompat.requestPermissions(this,arrayOf(android.Manifest.permission.CAMERA,android.Manifest.permission.RECORD_AUDIO,android.Manifest.permission.ACCESS_FINE_LOCATION),1)
-  sm=getSystemService(SENSOR_SERVICE) as SensorManager; sm.getSensorList(Sensor.TYPE_ALL).forEach{sm.registerListener(this,it,SensorManager.SENSOR_DELAY_UI)}
+ override fun onCreate(b:Bundle?){super.onCreate(b);ActivityCompat.requestPermissions(this,arrayOf(android.Manifest.permission.CAMERA,android.Manifest.permission.RECORD_AUDIO,android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.BLUETOOTH_CONNECT,android.Manifest.permission.BODY_SENSORS,android.Manifest.permission.ACTIVITY_RECOGNITION),1)
+  sm=getSystemService(SENSOR_SERVICE) as SensorManager
   web=WebView(this);web.settings.javaScriptEnabled=true;web.settings.mediaPlaybackRequiresUserGesture=false;web.webChromeClient=object:WebChromeClient(){override fun onPermissionRequest(r:PermissionRequest){r.grant(r.resources)}}
   web.addJavascriptInterface(Bridge(),"AndroidTools");web.loadUrl("file:///android_asset/index.html");setContentView(web)}
+ override fun onResume(){super.onResume();sm.getSensorList(Sensor.TYPE_ALL).forEach{sm.registerListener(this,it,SensorManager.SENSOR_DELAY_UI)};web.onResume()}
+ override fun onPause(){sm.unregisterListener(this);web.onPause();super.onPause()}
  override fun onSensorChanged(e:SensorEvent){vals[e.sensor.type]=e.values.clone()}
  override fun onAccuracyChanged(s:Sensor?,a:Int){}
  inner class Bridge{
   @JavascriptInterface fun torch(on:Boolean){try{val cm=getSystemService(CAMERA_SERVICE) as CameraManager;cm.setTorchMode(cm.cameraIdList[0],on)}catch(e:Exception){}}
 
-  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.3.0"}catch(e:Exception){"1.3.0"}
+  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.4.0"}catch(e:Exception){"1.4.0"}
   @JavascriptInterface fun checkUpdate():String{return try{val c=(URL("https://api.github.com/repos/mehebubhasanshimul/cth-swiss-army-tools/releases/latest").openConnection() as HttpURLConnection).apply{connectTimeout=15000;readTimeout=15000;setRequestProperty("Accept","application/vnd.github+json")};val j=JSONObject(c.inputStream.bufferedReader().readText());var apk="";val a=j.optJSONArray("assets");if(a!=null)for(i in 0 until a.length()){val x=a.getJSONObject(i);if(x.optString("name").endsWith(".apk"))apk=x.optString("browser_download_url")};JSONObject().put("tag",j.optString("tag_name")).put("notes",j.optString("body").take(600)).put("apk",apk).put("current",appVersion()).toString()}catch(e:Exception){JSONObject().put("error",e.message?:"network").toString()}}
   @JavascriptInterface fun updateStatus():String=UpdateState.json()
   @JavascriptInterface fun downloadUpdate(url:String):String{
@@ -48,19 +56,39 @@ class MainActivity:Activity(),SensorEventListener{
    return when{
     name.contains("Magnet")||name.contains("Metal")||name.contains("EMF") -> {val v=vals[Sensor.TYPE_MAGNETIC_FIELD]; if(v==null)"Magnetometer unavailable" else String.format("%.1f µT",Math.sqrt((v[0]*v[0]+v[1]*v[1]+v[2]*v[2]).toDouble()))}
     name.contains("Accel")||name.contains("Vibration")||name.contains("Free") -> s(Sensor.TYPE_ACCELEROMETER,"m/s²")
-    name.contains("Gyro")||name.contains("Rotation") -> s(Sensor.TYPE_GYROSCOPE,"rad/s")
+    name.contains("Gyro") -> s(Sensor.TYPE_GYROSCOPE,"rad/s")
     name.contains("Light")||name.contains("Lux") -> s(Sensor.TYPE_LIGHT,"lux")
     name.contains("Baro")||name.contains("Altimeter") -> s(Sensor.TYPE_PRESSURE,"hPa")
     name.contains("Proximity") -> s(Sensor.TYPE_PROXIMITY,"cm")
     name.contains("Step") -> s(Sensor.TYPE_STEP_COUNTER,"steps")
     name.contains("Humidity") -> s(Sensor.TYPE_RELATIVE_HUMIDITY,"%")
     name.contains("Temperature") -> s(Sensor.TYPE_AMBIENT_TEMPERATURE,"°C")
-    name.contains("Gravity")||name.contains("Level")||name.contains("Orientation")||name.contains("Angle") -> s(Sensor.TYPE_GRAVITY,"m/s²")
+    name.contains("Gravity") -> s(Sensor.TYPE_GRAVITY,"m/s²")
     name.contains("Heart") -> s(Sensor.TYPE_HEART_RATE,"bpm")
-    name.contains("WiFi")||name.contains("RF Heatmap") -> {val w=applicationContext.getSystemService(WIFI_SERVICE) as WifiManager;val i=w.connectionInfo;"${i.ssid} ${i.rssi} dBm ${i.linkSpeed} Mbps"}
-    name.contains("Battery") -> {val bm=getSystemService(BATTERY_SERVICE) as BatteryManager;"${bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}%"}
-    name.contains("Device") -> "${Build.MANUFACTURER} ${Build.MODEL} Android ${Build.VERSION.RELEASE}"
-    name.contains("Sensor List") -> sm.getSensorList(Sensor.TYPE_ALL).joinToString(", "){it.name}
+    name.contains("WiFi Analyzer")||name.contains("RF Heatmap") -> {val w=applicationContext.getSystemService(WIFI_SERVICE) as WifiManager;val i=w.connectionInfo;"${i.ssid} ${i.rssi} dBm ${i.linkSpeed} Mbps"}
+    name.contains("Battery") -> {val bm=getSystemService(BATTERY_SERVICE) as BatteryManager;val i=registerReceiver(null,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+      val temp=(i?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE,0)?:0)/10.0;val volt=(i?.getIntExtra(BatteryManager.EXTRA_VOLTAGE,0)?:0)/1000.0
+      "${bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)}% • ${temp}°C • ${volt}V"}
+    name.contains("Device") -> "${Build.MANUFACTURER} ${Build.MODEL} • Android ${Build.VERSION.RELEASE} • ${Build.SUPPORTED_ABIS.firstOrNull()?:""}"
+    name.contains("Sensor List") -> {val l=sm.getSensorList(Sensor.TYPE_ALL);l.size.toString()+" sensors: "+l.joinToString(", "){it.name}}
+    name.contains("Compass") -> {val g=vals[Sensor.TYPE_GRAVITY]?:vals[Sensor.TYPE_ACCELEROMETER];val m=vals[Sensor.TYPE_MAGNETIC_FIELD]
+      if(g==null||m==null)"Compass sensor unavailable" else {val r=FloatArray(9);val o=FloatArray(3)
+       if(SensorManager.getRotationMatrix(r,null,g,m)){SensorManager.getOrientation(r,o);var deg=Math.toDegrees(o[0].toDouble());if(deg<0)deg+=360
+        val dirs=arrayOf("উত্তর N","উত্তর-পূর্ব NE","পূর্ব E","দক্ষিণ-পূর্ব SE","দক্ষিণ S","দক্ষিণ-পশ্চিম SW","পশ্চিম W","উত্তর-পশ্চিম NW")
+        String.format("%.0f° %s",deg,dirs[((deg+22.5)/45).toInt()%8])} else "Compass হিসাব হয়নি"}}
+    name.contains("Linear") -> s(Sensor.TYPE_LINEAR_ACCELERATION,"m/s²")
+    name.contains("Rotation") -> s(Sensor.TYPE_ROTATION_VECTOR,"")
+    name.contains("Orientation")||name.contains("Angle")||name.contains("Protractor")||name.contains("Level") -> {val g=vals[Sensor.TYPE_GRAVITY];if(g==null)"Gravity sensor unavailable" else String.format("ঝোঁক X %.1f° Y %.1f°",Math.toDegrees(Math.atan2(g[0].toDouble(),g[2].toDouble())),Math.toDegrees(Math.atan2(g[1].toDouble(),g[2].toDouble())))}
+    name.contains("Bluetooth")||name.contains("BLE") -> {try{val bm=getSystemService(BLUETOOTH_SERVICE) as BluetoothManager;val ad=bm.adapter
+      if(ad==null)"Bluetooth নেই এই ফোনে" else if(!ad.isEnabled)"Bluetooth বন্ধ — Settings থেকে চালু করো"
+      else if(ContextCompat.checkSelfPermission(this@MainActivity,android.Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED)"Bluetooth অনুমতি দাও"
+      else {val bonded=ad.bondedDevices;if(bonded.isEmpty())"Pair করা ডিভাইস নেই" else bonded.size.toString()+" pair করা: "+bonded.joinToString(", "){it.name?:"(নাম নেই)"}}}catch(e:Exception){"Bluetooth: ${e.message}"}}
+    name.contains("Cell Tower") -> {try{val tm=getSystemService(TELEPHONY_SERVICE) as TelephonyManager
+      val type=when(tm.dataNetworkType){TelephonyManager.NETWORK_TYPE_LTE->"4G LTE";TelephonyManager.NETWORK_TYPE_NR->"5G NR";TelephonyManager.NETWORK_TYPE_HSPAP,TelephonyManager.NETWORK_TYPE_HSPA->"3G HSPA";TelephonyManager.NETWORK_TYPE_EDGE->"2G EDGE";else->"টাইপ "+tm.dataNetworkType}
+      "অপারেটর ${tm.networkOperatorName} • $type • ${tm.networkCountryIso.uppercase()}"}catch(e:Exception){"Cell info: ${e.message}"}}
+    name.contains("NFC") -> {val ad=NfcAdapter.getDefaultAdapter(this@MainActivity);when{ad==null->"NFC নেই এই ফোনে";!ad.isEnabled->"NFC বন্ধ — Settings থেকে চালু করো";else->"NFC চালু আছে — ট্যাগ পেছনে ধরো"}}
+    name.contains("WiFi Scanner") -> {try{val w=applicationContext.getSystemService(WIFI_SERVICE) as WifiManager;val res=w.scanResults
+      if(res.isNullOrEmpty())"Scan ফল নেই — Location ON করে আবার চেষ্টা করো" else res.size.toString()+" নেটওয়ার্ক: "+res.sortedByDescending{it.level}.take(8).joinToString(", "){(it.SSID.ifEmpty{"(লুকানো)"})+" "+it.level+"dBm"}}catch(e:Exception){"WiFi scan: ${e.message}"}}
     else -> "Live bridge ready — hardware/permission অনুযায়ী data আসবে"
    }
   }

@@ -145,3 +145,10 @@ Every tool screen has its own real-time monitor: gauge (magnetometer/EMF/metal/l
 ## Build
 Workflow file: `.github/workflows/build-apk.yml` in GitHub repo `cth-swiss-army-tools`.
 Push to `main` builds the APK and publishes it to the GitHub Release for the version in `android/app/build.gradle`.
+
+
+## v1.4.0 audit fix
+- 100/100 tools: unique icon per tool, own ON/OFF switch per tool; OFF stops camera/mic/timers/audio/GPS/torch.
+- Settings → 100-tool audit button (ON/OFF + icon uniqueness self-test).
+- Native bridge: compass heading, Bluetooth bonded list, cell operator/type, NFC status, WiFi scan list, battery temp/voltage.
+- Smooth: viz only while ON, search debounce, sensor unregister on pause.
