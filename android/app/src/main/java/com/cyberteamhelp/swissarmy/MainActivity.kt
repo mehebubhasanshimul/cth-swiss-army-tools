@@ -28,6 +28,7 @@ class MainActivity:Activity(),SensorEventListener{
   sm=getSystemService(SENSOR_SERVICE) as SensorManager
   web=WebView(this);web.settings.javaScriptEnabled=true;web.settings.mediaPlaybackRequiresUserGesture=false;web.webChromeClient=object:WebChromeClient(){override fun onPermissionRequest(r:PermissionRequest){r.grant(r.resources)}}
   web.addJavascriptInterface(Bridge(),"AndroidTools");web.loadUrl("file:///android_asset/index.html");setContentView(web)}
+ override fun onBackPressed(){web.evaluateJavascript("(window.handleBack&&handleBack())?'1':'0'"){r->if(r!="\"1\"")super.onBackPressed()}}
  override fun onResume(){super.onResume();sm.getSensorList(Sensor.TYPE_ALL).forEach{sm.registerListener(this,it,SensorManager.SENSOR_DELAY_UI)};web.onResume()}
  override fun onPause(){sm.unregisterListener(this);web.onPause();super.onPause()}
  override fun onSensorChanged(e:SensorEvent){vals[e.sensor.type]=e.values.clone()}
@@ -35,7 +36,7 @@ class MainActivity:Activity(),SensorEventListener{
  inner class Bridge{
   @JavascriptInterface fun torch(on:Boolean){try{val cm=getSystemService(CAMERA_SERVICE) as CameraManager;cm.setTorchMode(cm.cameraIdList[0],on)}catch(e:Exception){}}
 
-  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.4.0"}catch(e:Exception){"1.4.0"}
+  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.5.0"}catch(e:Exception){"1.5.0"}
   @JavascriptInterface fun checkUpdate():String{return try{val c=(URL("https://api.github.com/repos/mehebubhasanshimul/cth-swiss-army-tools/releases/latest").openConnection() as HttpURLConnection).apply{connectTimeout=15000;readTimeout=15000;setRequestProperty("Accept","application/vnd.github+json")};val j=JSONObject(c.inputStream.bufferedReader().readText());var apk="";val a=j.optJSONArray("assets");if(a!=null)for(i in 0 until a.length()){val x=a.getJSONObject(i);if(x.optString("name").endsWith(".apk"))apk=x.optString("browser_download_url")};JSONObject().put("tag",j.optString("tag_name")).put("notes",j.optString("body").take(600)).put("apk",apk).put("current",appVersion()).toString()}catch(e:Exception){JSONObject().put("error",e.message?:"network").toString()}}
   @JavascriptInterface fun updateStatus():String=UpdateState.json()
   @JavascriptInterface fun downloadUpdate(url:String):String{

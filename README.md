@@ -152,3 +152,6 @@ Push to `main` builds the APK and publishes it to the GitHub Release for the ver
 - Settings → 100-tool audit button (ON/OFF + icon uniqueness self-test).
 - Native bridge: compass heading, Bluetooth bonded list, cell operator/type, NFC status, WiFi scan list, battery temp/voltage.
 - Smooth: viz only while ON, search debounce, sensor unregister on pause.
+
+## v1.5.0
+- প্রতিটা টুলে বাংলা গাইড + সিগন্যালের মানে, রেজাল্ট স্ক্রিন (min/avg/max, কপি/শেয়ার), ব্যাক নেভিগেশন (Android backসহ), পছন্দ/সাম্প্রতিক টুল, অ্যানিমেশন/সিমুলেশন ইফেক্ট।
