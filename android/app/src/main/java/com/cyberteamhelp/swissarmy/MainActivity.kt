@@ -35,11 +35,11 @@ class MainActivity:Activity(),SensorEventListener{
  override fun onPause(){sm.unregisterListener(this);web.onPause();super.onPause()}
  override fun onSensorChanged(e:SensorEvent){vals[e.sensor.type]=e.values.clone()}
  override fun onAccuracyChanged(s:Sensor?,a:Int){}
- fun appVersionSafe():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.8.2"}catch(e:Exception){"1.8.2"}
+ fun appVersionSafe():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"2.0.0"}catch(e:Exception){"2.0.0"}
  inner class Bridge{
   @JavascriptInterface fun torch(on:Boolean){try{val cm=getSystemService(CAMERA_SERVICE) as CameraManager;cm.setTorchMode(cm.cameraIdList[0],on)}catch(e:Exception){}}
 
-  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.8.2"}catch(e:Exception){"1.8.2"}
+  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"2.0.0"}catch(e:Exception){"2.0.0"}
   @JavascriptInterface fun checkUpdate():String{
    // v1.5.1: explicit User-Agent (GitHub API 403s without one), status-code +
    // errorStream reading (real reason, not a swallowed exception), retry, and

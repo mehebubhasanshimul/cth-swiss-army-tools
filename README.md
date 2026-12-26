@@ -3,7 +3,7 @@
 ONE APP. 100+ POWERFUL TOOLS. — powered by CYBER TEAM HELP.
 Developer: MEHEBUB HASAN SHIMUL - CYBER TEAM HELP
 
-Version: 1.8.2 (in-app update popup: newer version only, in-place update, no uninstall).
+Version: 2.0.0 (in-app update popup: newer version only, in-place update, no uninstall).
 Package stays `com.cyberteamhelp.swissarmy` so v1.1.0 updates in place.
 
 ## Live monitor graphics (v1.3.0)
@@ -161,4 +161,4 @@ v1.8.0: Settings developer banner (Mehebub Hasan Shimul / CYBER TEAM HELP) and l
 
 v1.8.1: fullscreen two-row bottom navigation — all 10 category buttons visible with larger text, no horizontal clipping.
 
-v1.8.2: compact glass bottom navigation — smaller two-row colourful glow buttons with tiny icons, live sheen/pulse animation, no oversized bar.
+v2.0.0: compact glass bottom navigation — smaller two-row colourful glow buttons with tiny icons, live sheen/pulse animation, no oversized bar.
