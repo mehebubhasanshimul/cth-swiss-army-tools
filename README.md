@@ -3,8 +3,11 @@
 ONE APP. 100+ POWERFUL TOOLS. — powered by CYBER TEAM HELP.
 Developer: MEHEBUB HASAN SHIMUL - CYBER TEAM HELP
 
-Version: 1.2.0 (in-app update popup: newer version only, in-place update, no uninstall).
+Version: 1.3.0 (in-app update popup: newer version only, in-place update, no uninstall).
 Package stays `com.cyberteamhelp.swissarmy` so v1.1.0 updates in place.
+
+## Live monitor graphics (v1.3.0)
+Every tool screen has its own real-time monitor: gauge (magnetometer/EMF/metal/light/heart/decibel/WiFi/battery…), waveform (accelerometer/gyro/audio/pendulum…), spectrum bars (audio spectrum/tuner/WiFi/SSTV/APRS…), radar sweep (compass/GPS/Bluetooth/cell/NFC…), heatmap (RF heatmap/color/motion…), digital readout + history (calculators/timers/other), and a clearly labelled demo waterfall for RTL-SDR/ADS-B until an OTG SDR dongle is connected. Values come from native sensors, microphone analyser, camera frame brightness, GPS, or the tool's own input/result — min/avg/max and LIVE/DEMO status are shown on the monitor.
 
 ## Design
 - Background: `#050B16`

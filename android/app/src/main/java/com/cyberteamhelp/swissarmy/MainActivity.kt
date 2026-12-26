@@ -27,7 +27,7 @@ class MainActivity:Activity(),SensorEventListener{
  inner class Bridge{
   @JavascriptInterface fun torch(on:Boolean){try{val cm=getSystemService(CAMERA_SERVICE) as CameraManager;cm.setTorchMode(cm.cameraIdList[0],on)}catch(e:Exception){}}
 
-  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.2.0"}catch(e:Exception){"1.2.0"}
+  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.3.0"}catch(e:Exception){"1.3.0"}
   @JavascriptInterface fun checkUpdate():String{return try{val c=(URL("https://api.github.com/repos/mehebubhasanshimul/cth-swiss-army-tools/releases/latest").openConnection() as HttpURLConnection).apply{connectTimeout=15000;readTimeout=15000;setRequestProperty("Accept","application/vnd.github+json")};val j=JSONObject(c.inputStream.bufferedReader().readText());var apk="";val a=j.optJSONArray("assets");if(a!=null)for(i in 0 until a.length()){val x=a.getJSONObject(i);if(x.optString("name").endsWith(".apk"))apk=x.optString("browser_download_url")};JSONObject().put("tag",j.optString("tag_name")).put("notes",j.optString("body").take(600)).put("apk",apk).put("current",appVersion()).toString()}catch(e:Exception){JSONObject().put("error",e.message?:"network").toString()}}
   @JavascriptInterface fun updateStatus():String=UpdateState.json()
   @JavascriptInterface fun downloadUpdate(url:String):String{
