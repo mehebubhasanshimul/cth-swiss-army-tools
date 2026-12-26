@@ -28,18 +28,18 @@ class MainActivity:Activity(),SensorEventListener{
  lateinit var web:WebView; val vals=mutableMapOf<Int,FloatArray>(); lateinit var sm:SensorManager
  override fun onCreate(b:Bundle?){super.onCreate(b);ActivityCompat.requestPermissions(this,arrayOf(android.Manifest.permission.CAMERA,android.Manifest.permission.RECORD_AUDIO,android.Manifest.permission.ACCESS_FINE_LOCATION,android.Manifest.permission.BLUETOOTH_CONNECT,android.Manifest.permission.BODY_SENSORS,android.Manifest.permission.ACTIVITY_RECOGNITION),1)
   sm=getSystemService(SENSOR_SERVICE) as SensorManager
-  web=WebView(this);web.settings.javaScriptEnabled=true;web.settings.domStorageEnabled=true;web.settings.databaseEnabled=true;web.settings.mediaPlaybackRequiresUserGesture=false;web.settings.cacheMode=WebSettings.LOAD_DEFAULT;web.settings.mixedContentMode=WebSettings.MIXED_CONTENT_ALWAYS_ALLOW;web.settings.allowFileAccess=true;web.settings.allowContentAccess=true;web.settings.loadsImagesAutomatically=true;web.setNetworkAvailable(true);web.settings.userAgentString=web.settings.userAgentString+" CYBER-TOOL-X/"+appVersionSafe();web.webChromeClient=object:WebChromeClient(){override fun onPermissionRequest(r:PermissionRequest){r.grant(r.resources)}}
+  web=WebView(this);web.settings.javaScriptEnabled=true;web.settings.domStorageEnabled=true;web.settings.databaseEnabled=true;web.settings.mediaPlaybackRequiresUserGesture=false;web.settings.cacheMode=WebSettings.LOAD_DEFAULT;web.settings.mixedContentMode=WebSettings.MIXED_CONTENT_ALWAYS_ALLOW;web.settings.allowFileAccess=true;web.settings.allowContentAccess=true;web.settings.loadsImagesAutomatically=true;web.setNetworkAvailable(true);web.settings.userAgentString=web.settings.userAgentString+" CYBER-TOOL-X/"+appVersionSafe();web.webChromeClient=object:WebChromeClient(){override fun onPermissionRequest(r:PermissionRequest){r.grant(r.resources)}override fun onGeolocationPermissionsShowPrompt(origin:String?,cb:GeolocationPermissions.Callback?){cb?.invoke(origin,true,false)}}
   web.addJavascriptInterface(Bridge(),"AndroidTools");web.loadUrl("file:///android_asset/index.html");setContentView(web)}
  override fun onBackPressed(){web.evaluateJavascript("(window.handleBack&&handleBack())?'1':'0'"){r->if(r!="\"1\"")super.onBackPressed()}}
  override fun onResume(){super.onResume();sm.getSensorList(Sensor.TYPE_ALL).forEach{sm.registerListener(this,it,SensorManager.SENSOR_DELAY_UI)};web.onResume()}
  override fun onPause(){sm.unregisterListener(this);web.onPause();super.onPause()}
  override fun onSensorChanged(e:SensorEvent){vals[e.sensor.type]=e.values.clone()}
  override fun onAccuracyChanged(s:Sensor?,a:Int){}
- fun appVersionSafe():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.5.1"}catch(e:Exception){"1.5.1"}
+ fun appVersionSafe():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.6.0"}catch(e:Exception){"1.6.0"}
  inner class Bridge{
   @JavascriptInterface fun torch(on:Boolean){try{val cm=getSystemService(CAMERA_SERVICE) as CameraManager;cm.setTorchMode(cm.cameraIdList[0],on)}catch(e:Exception){}}
 
-  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.5.1"}catch(e:Exception){"1.5.1"}
+  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.6.0"}catch(e:Exception){"1.6.0"}
   @JavascriptInterface fun checkUpdate():String{
    // v1.5.1: explicit User-Agent (GitHub API 403s without one), status-code +
    // errorStream reading (real reason, not a swallowed exception), retry, and
@@ -99,12 +99,15 @@ class MainActivity:Activity(),SensorEventListener{
    return "নতুন APK ডাউনলোড শুরু"}
   @JavascriptInterface fun data(name:String):String{
    fun s(type:Int,unit:String):String=vals[type]?.joinToString(", "){String.format("%.2f",it)}?.plus(" $unit")?:"Sensor unavailable on this phone"
+   fun absent(type:Int,label:String):String?=if(sm.getDefaultSensor(type)==null)"❌ এই ফোনে $label সেন্সর নেই" else if(vals[type]==null)"⏳ $label সেন্সর আছে, মান আসছে…" else null
+   fun mag(v:FloatArray)=Math.sqrt((v[0]*v[0]+v[1]*v[1]+v[2]*v[2]).toDouble())
    return when{
-    name.contains("Magnet")||name.contains("Metal")||name.contains("EMF") -> {val v=vals[Sensor.TYPE_MAGNETIC_FIELD]; if(v==null)"Magnetometer unavailable" else String.format("%.1f µT",Math.sqrt((v[0]*v[0]+v[1]*v[1]+v[2]*v[2]).toDouble()))}
-    name.contains("Accel")||name.contains("Vibration")||name.contains("Free") -> s(Sensor.TYPE_ACCELEROMETER,"m/s²")
-    name.contains("Gyro") -> s(Sensor.TYPE_GYROSCOPE,"rad/s")
-    name.contains("Light")||name.contains("Lux") -> s(Sensor.TYPE_LIGHT,"lux")
-    name.contains("Baro")||name.contains("Altimeter") -> s(Sensor.TYPE_PRESSURE,"hPa")
+    name.contains("Magnet")||name.contains("Metal")||name.contains("EMF") -> absent(Sensor.TYPE_MAGNETIC_FIELD,"Magnetometer")?:run{val v=vals[Sensor.TYPE_MAGNETIC_FIELD]!!;String.format("%.1f µT • X %.1f Y %.1f Z %.1f",mag(v),v[0],v[1],v[2])}
+    name.contains("Accel")||name.contains("Vibration")||name.contains("Free") -> absent(Sensor.TYPE_ACCELEROMETER,"Accelerometer")?:run{val v=vals[Sensor.TYPE_ACCELEROMETER]!!;String.format("%.2f m/s² • X %.2f Y %.2f Z %.2f",mag(v),v[0],v[1],v[2])}
+    name.contains("Gyro") -> absent(Sensor.TYPE_GYROSCOPE,"Gyroscope")?:run{val v=vals[Sensor.TYPE_GYROSCOPE]!!;val m=mag(v);String.format("%.2f rad/s (%.0f°/s) • X %.2f Y %.2f Z %.2f",m,Math.toDegrees(m),v[0],v[1],v[2])}
+    name.contains("Light")||name.contains("Lux") -> absent(Sensor.TYPE_LIGHT,"Light")?:run{val v=vals[Sensor.TYPE_LIGHT]!!;String.format("%.0f lux",v[0])}
+    name.contains("Altimeter") -> absent(Sensor.TYPE_PRESSURE,"Barometer")?:run{val p=vals[Sensor.TYPE_PRESSURE]!![0];String.format("%.0f m • চাপ %.1f hPa",SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE,p),p)}
+    name.contains("Baro") -> absent(Sensor.TYPE_PRESSURE,"Barometer")?:run{val p=vals[Sensor.TYPE_PRESSURE]!![0];String.format("%.1f hPa • আনুমানিক উচ্চতা %.0f m",p,SensorManager.getAltitude(SensorManager.PRESSURE_STANDARD_ATMOSPHERE,p))}
     name.contains("Proximity") -> s(Sensor.TYPE_PROXIMITY,"cm")
     name.contains("Step") -> s(Sensor.TYPE_STEP_COUNTER,"steps")
     name.contains("Humidity") -> s(Sensor.TYPE_RELATIVE_HUMIDITY,"%")
