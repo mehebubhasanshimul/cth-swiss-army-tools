@@ -27,7 +27,7 @@ class MainActivity:Activity(),SensorEventListener{
  inner class Bridge{
   @JavascriptInterface fun torch(on:Boolean){try{val cm=getSystemService(CAMERA_SERVICE) as CameraManager;cm.setTorchMode(cm.cameraIdList[0],on)}catch(e:Exception){}}
 
-  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.1.0"}catch(e:Exception){"1.1.0"}
+  @JavascriptInterface fun appVersion():String=try{packageManager.getPackageInfo(packageName,0).versionName?:"1.2.0"}catch(e:Exception){"1.2.0"}
   @JavascriptInterface fun checkUpdate():String{return try{val c=(URL("https://api.github.com/repos/mehebubhasanshimul/cth-swiss-army-tools/releases/latest").openConnection() as HttpURLConnection).apply{connectTimeout=15000;readTimeout=15000;setRequestProperty("Accept","application/vnd.github+json")};val j=JSONObject(c.inputStream.bufferedReader().readText());var apk="";val a=j.optJSONArray("assets");if(a!=null)for(i in 0 until a.length()){val x=a.getJSONObject(i);if(x.optString("name").endsWith(".apk"))apk=x.optString("browser_download_url")};JSONObject().put("tag",j.optString("tag_name")).put("notes",j.optString("body").take(600)).put("apk",apk).put("current",appVersion()).toString()}catch(e:Exception){JSONObject().put("error",e.message?:"network").toString()}}
   @JavascriptInterface fun updateStatus():String=UpdateState.json()
   @JavascriptInterface fun downloadUpdate(url:String):String{
@@ -35,7 +35,7 @@ class MainActivity:Activity(),SensorEventListener{
    if(!url.startsWith(prefix)||!url.endsWith(".apk"))return "অফিসিয়াল APK লিংক নয়"
    if(UpdateState.stage=="downloading")return "আপডেট ডাউনলোড চলছে"
    UpdateState.stage="downloading";UpdateState.percent=0;UpdateState.message="নতুন APK নামছে…"
-   thread{try{val dir=File(getExternalFilesDir(null),"updates").apply{mkdirs()};val out=File(dir,"cth-swiss-army-update.apk")
+   thread{try{val dir=File(getExternalFilesDir(null),"updates").apply{mkdirs()};val out=File(dir,"cyber-tool-x-update.apk")
     val conn=(URL(url).openConnection() as HttpURLConnection).apply{connectTimeout=30000;readTimeout=60000;instanceFollowRedirects=true}
     val total=conn.contentLengthLong;conn.inputStream.use{input->FileOutputStream(out).use{fos->val buf=ByteArray(128*1024);var done=0L;var n:Int;while(input.read(buf).also{n=it}>0){fos.write(buf,0,n);done+=n;if(total>0)UpdateState.percent=(done*100/total).toInt()}}}
     val head=ByteArray(2);out.inputStream().use{it.read(head)};if(head[0]!='P'.code.toByte()||head[1]!='K'.code.toByte())throw IllegalStateException("APK ফাইল ঠিক নয়")

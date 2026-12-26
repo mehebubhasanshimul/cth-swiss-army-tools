@@ -2,6 +2,10 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
 }
+// Launcher icon from uploaded CYBER TOOL X artwork (base64 text, decoded at build)
+def iconFile = file('src/main/res/drawable-nodpi/ic_launcher_img.jpg')
+iconFile.parentFile.mkdirs()
+iconFile.bytes = file('icon.jpg.b64').text.replaceAll(/\s/, '').decodeBase64()
 // Stable signing: same key every build -> in-place updates, no uninstall.
 def stableKeystore = file("$buildDir/stable-debug.keystore.p12")
 stableKeystore.parentFile.mkdirs()
@@ -14,8 +18,8 @@ android {
         applicationId 'com.cyberteamhelp.swissarmy'
         minSdk 26
         targetSdk 34
-        versionCode 2
-        versionName '1.1.0'
+        versionCode 3
+        versionName '1.2.0'
     }
     signingConfigs {
         debug {
