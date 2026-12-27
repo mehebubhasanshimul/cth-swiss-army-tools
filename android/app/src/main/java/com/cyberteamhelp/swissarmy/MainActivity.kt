@@ -275,7 +275,7 @@ class MainActivity:Activity(),SensorEventListener{
            if(d!=null){val e=byAddr[d.address]?:JSONObject().put("addr",d.address).put("bonded",d.bondState==android.bluetooth.BluetoothDevice.BOND_BONDED).put("connected",false)
             val nm=try{d.name}catch(e2:Exception){null};if(!nm.isNullOrEmpty())e.put("name",nm) else if(!e.has("name"))e.put("name","(নাম নেই)")
             if(rssi!=Short.MIN_VALUE.toInt())e.put("rssi",rssi)
-            e.put("type",try{d.bluetoothClass?.majorDeviceClass?:0}catch(e2:Exception){0});byAddr[d.address]=e}}}}}
+            e.put("type",try{d.bluetoothClass?.majorDeviceClass?:0}catch(e2:Exception){0});byAddr[d.address]=e}}}}
          registerReceiver(recv,IntentFilter(android.bluetooth.BluetoothDevice.ACTION_FOUND))
          try{ad.startDiscovery();latch.await(8,java.util.concurrent.TimeUnit.SECONDS)}catch(e:Exception){}
          try{ad.cancelDiscovery()}catch(e:Exception){};try{unregisterReceiver(recv)}catch(e:Exception){}
@@ -293,10 +293,10 @@ class MainActivity:Activity(),SensorEventListener{
     }catch(e:Exception){cyberCb(cb,JSONObject().put("ok",false).put("error",e.message?:"inspector ব্যর্থ").toString())}}}
    @JavascriptInterface fun cyberPickApk(cb:String){apkCb=cb;runOnUiThread{try{
      startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="*/*"},7002)
-    }catch(e:Exception){cyberCb(cb,JSONObject().put("ok",false).put("error","ফাইল বাছাই খুলল না: "+e.message).toString())}}}}
+    }catch(e:Exception){cyberCb(cb,JSONObject().put("ok",false).put("error","ফাইল বাছাই খুলল না: "+e.message).toString())}}}
    @JavascriptInterface fun cyberOwnApk(cb:String){thread{try{
      cyberCb(cb,apkInfoJson(packageManager.getPackageInfo(packageName,PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES),java.io.File(applicationInfo.sourceDir).length()).toString())
-    }catch(e:Exception){cyberCb(cb,JSONObject().put("ok",false).put("error",e.message?:"APK তথ্য নেই").toString())}}}}
+    }catch(e:Exception){cyberCb(cb,JSONObject().put("ok",false).put("error",e.message?:"APK তথ্য নেই").toString())}}}
 
  }
 }
