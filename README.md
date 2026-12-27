@@ -162,3 +162,5 @@ v1.8.0: Settings developer banner (Mehebub Hasan Shimul / CYBER TEAM HELP) and l
 v1.8.1: fullscreen two-row bottom navigation — all 10 category buttons visible with larger text, no horizontal clipping.
 
 v2.0.0: compact glass bottom navigation — smaller two-row colourful glow buttons with tiny icons, live sheen/pulse animation, no oversized bar.
+
+v2.1.0: 142 tools. Phone-runnable hard cyber tools (14: Advanced Port Scanner, LAN Scanner, DNS Recon, SSL/TLS Checker, HTTP Security Headers, Subdomain Finder, URL/Phishing Checker, APK Analyzer, File Hash + VirusTotal, Password Breach Checker, JWT/Base64/Hex/Regex Lab, WiFi/Bluetooth/NFC/USB Inspector with full WiFi + Bluetooth lists, Log Analyzer, WHOIS/IP Intelligence; 3 upgraded from existing, 11 new), Voice Recorder Pro upgrade (record/pause/resume/list/play/rename/delete/share, visible indicator), Ghost Scanner (entertainment sensor-anomaly, not real ghost detection), live hacker monitor FX (matrix/radar/scanline, DEMO labelled, reduced-motion respected). Authorized/own-network use only.
