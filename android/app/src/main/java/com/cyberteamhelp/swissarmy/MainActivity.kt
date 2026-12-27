@@ -32,11 +32,11 @@ class MainActivity:Activity(),SensorEventListener{
  fun apkInfoJson(pi:android.content.pm.PackageInfo,size:Long):JSONObject{
   val dangerous=setOf("android.permission.CAMERA","android.permission.RECORD_AUDIO","android.permission.ACCESS_FINE_LOCATION","android.permission.ACCESS_COARSE_LOCATION","android.permission.READ_CONTACTS","android.permission.READ_SMS","android.permission.SEND_SMS","android.permission.READ_CALL_LOG","android.permission.CALL_PHONE","android.permission.READ_EXTERNAL_STORAGE","android.permission.WRITE_EXTERNAL_STORAGE","android.permission.BODY_SENSORS","android.permission.ACCESS_BACKGROUND_LOCATION","android.permission.SYSTEM_ALERT_WINDOW","android.permission.REQUEST_INSTALL_PACKAGES","android.permission.BIND_ACCESSIBILITY_SERVICE","android.permission.READ_PHONE_STATE","android.permission.GET_ACCOUNTS")
   val perms=pi.requestedPermissions?.toList()?:emptyList()
-  var cert="";try{val sigs=pi.signingInfo?.apkContentsSigners;if(!sigs.isNullOrEmpty()){
+  var cert="";try{val sigs=if(Build.VERSION.SDK_INT>=28)pi.signingInfo?.apkContentsSigners else null;if(!sigs.isNullOrEmpty()){
    val md=java.security.MessageDigest.getInstance("SHA-256");cert=md.digest(sigs[0].toByteArray()).joinToString(""){"%02x".format(it)}}}catch(e:Exception){}
   val ai=pi.applicationInfo
   return JSONObject().put("ok",true).put("label",try{ai?.loadLabel(packageManager)?.toString()?:""}catch(e:Exception){""})
-   .put("package",pi.packageName).put("version",pi.versionName?:"").put("versionCode",pi.longVersionCode)
+   .put("package",pi.packageName).put("version",pi.versionName?:"").put("versionCode",if(Build.VERSION.SDK_INT>=28)pi.longVersionCode else pi.versionCode.toLong())
    .put("minSdk",ai?.minSdkVersion?:0).put("targetSdk",ai?.targetSdkVersion?:0).put("size",size)
    .put("permissions",org.json.JSONArray(perms)).put("dangerous",org.json.JSONArray(perms.filter{it in dangerous}))
    .put("certSha256",cert)}
@@ -170,6 +170,8 @@ class MainActivity:Activity(),SensorEventListener{
       if(res.isNullOrEmpty())"Scan ফল নেই — Location ON করে আবার চেষ্টা করো" else res.size.toString()+" নেটওয়ার্ক: "+res.sortedByDescending{it.level}.take(8).joinToString(", "){(it.SSID.ifEmpty{"(লুকানো)"})+" "+it.level+"dBm"}}catch(e:Exception){"WiFi scan: ${e.message}"}}
     else -> "Live bridge ready — hardware/permission অনুযায়ী data আসবে"
    }
+
+  }
    /* ---- v2.1.0 phone-runnable cyber tools native bridge ---- */
    @JavascriptInterface fun cyberPortScan(host:String,portsCsv:String,timeoutMs:Int,cb:String){
     thread{val out=org.json.JSONArray();try{
@@ -268,7 +270,7 @@ class MainActivity:Activity(),SensorEventListener{
          val recv=object:android.content.BroadcastReceiver(){override fun onReceive(c:Context?,i:Intent?){
           if(i?.action==android.bluetooth.BluetoothDevice.ACTION_FOUND){
            val d:android.bluetooth.BluetoothDevice?=if(Build.VERSION.SDK_INT>=33)i.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE,android.bluetooth.BluetoothDevice::class.java)
-            else @Suppress("DEPRECATION") i.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE)
+            else i.getParcelableExtra(android.bluetooth.BluetoothDevice.EXTRA_DEVICE)
            val rssi=i.getShortExtra(android.bluetooth.BluetoothDevice.EXTRA_RSSI,Short.MIN_VALUE).toInt()
            if(d!=null){val e=byAddr[d.address]?:JSONObject().put("addr",d.address).put("bonded",d.bondState==android.bluetooth.BluetoothDevice.BOND_BONDED).put("connected",false)
             val nm=try{d.name}catch(e2:Exception){null};if(!nm.isNullOrEmpty())e.put("name",nm) else if(!e.has("name"))e.put("name","(নাম নেই)")
@@ -296,6 +298,5 @@ class MainActivity:Activity(),SensorEventListener{
      cyberCb(cb,apkInfoJson(packageManager.getPackageInfo(packageName,PackageManager.GET_PERMISSIONS or PackageManager.GET_SIGNING_CERTIFICATES),java.io.File(applicationInfo.sourceDir).length()).toString())
     }catch(e:Exception){cyberCb(cb,JSONObject().put("ok",false).put("error",e.message?:"APK তথ্য নেই").toString())}}}}
 
-  }
  }
 }
